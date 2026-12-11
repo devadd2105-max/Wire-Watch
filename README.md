@@ -1,3 +1,9 @@
+<!-- terminal-header:start -->
+<p align="center"><img src="assets/banner.svg" alt="Wire-Watch: AI-assisted network intrusion detection that explains itself" width="100%"></p>
+
+<p align="center"><a href="https://devadd2105-max.github.io/Wire-Watch/"><b>Project page</b></a> · <a href="https://devadd2105-max.github.io/Wire-Watch/#run">Run it</a> · <a href="https://devadd2105-max.github.io/">Portfolio</a> · Built by Balamurugan <b>Devadarshan</b></p>
+<!-- terminal-header:end -->
+
 # Wire-Watch
 
 An AI-assisted network intrusion detector that explains itself. It reads connection logs, groups each computer's behaviour into 5-minute windows, and flags attacks three ways: hand-written rules, an anomaly detector that only knows what "normal" looks like, and a classifier trained on labelled attacks. Every alert names a MITRE ATT&CK technique, says why it fired and suggests what an analyst should check next.

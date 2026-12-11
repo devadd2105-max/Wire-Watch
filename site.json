@@ -1,0 +1,59 @@
+{
+  "name": "Wire-Watch",
+  "slug": "wire-watch",
+  "repo": "devadd2105-max/Wire-Watch",
+  "tagline": "An AI-assisted network intrusion detector that explains itself.",
+  "banner_tagline": "AI-assisted network intrusion detection that explains itself",
+  "summary": "Wire-Watch reads connection logs, groups each computer's behaviour into 5-minute windows, and flags attacks three ways: hand-written rules, an anomaly detector and a trained classifier. Every alert names a MITRE ATT&CK technique, says why it fired and suggests what to check next.",
+  "chips": ["T1046", "T1110.001", "T1071.001", "T1071.004", "T1048", "Python", "scikit-learn"],
+  "stats": [
+    {"value": "0.90", "label": "F1 for the classifier", "note": "2 unseen test days"},
+    {"value": "0", "label": "false alarms from the rules", "note": "5,759 host windows"},
+    {"value": "0.92 vs 0.08", "label": "anomaly detector vs classifier on an attack it never trained on", "note": "DNS tunnelling recall"},
+    {"value": "5", "label": "ATT&CK techniques detected"}
+  ],
+  "sections": [
+    {"id": "why", "title": "why three detectors", "blocks": [
+      {"type": "p", "text": "Each one fails differently, and the point of the project is to measure how. `detect` raises an alert only when at least two of them agree (change it with `--min-votes`)."},
+      {"type": "table", "head": ["Detector", "Good at", "Weak at"], "rows": [
+        ["Rules", "Clear, explainable, no false alarms on the traffic they were written for", "Miss anything just outside their thresholds"],
+        ["Anomaly detector (Isolation Forest)", "Needs no attack examples, so it can catch new attacks", "Flags anything merely unusual, so many false alarms"],
+        ["Classifier (Random Forest)", "Sharp and names the technique for attacks it has seen", "Can be blind to attacks it was never shown"]]}
+    ]},
+    {"id": "detects", "title": "what it detects", "blocks": [
+      {"type": "table", "head": ["ATT&CK technique", "What it looks like in the logs"], "rows": [
+        ["T1046 Network Service Discovery", "One host touching hundreds of ports, most unanswered"],
+        ["T1110.001 Password Guessing", "Bursts of short, same-sized SSH logins"],
+        ["T1071.001 Web Protocols (C2 beaconing)", "A host calling a rare outside address on a steady clock"],
+        ["T1071.004 DNS (tunnelling)", "Long, random-looking DNS names under one domain"],
+        ["T1048 Exfiltration Over Alternative Protocol", "Tens of megabytes uploaded to an address nobody else uses"]]}
+    ]},
+    {"id": "results", "title": "results", "blocks": [
+      {"type": "p", "text": "Trained on three simulated office days and tested on two different days (5,759 host windows, 107 with attacks). Full table in [reports/evaluation.md](https://github.com/devadd2105-max/Wire-Watch/blob/main/reports/evaluation.md)."},
+      {"type": "table", "head": ["Method", "Precision", "Recall", "F1", "False alarms"], "num": [1, 2, 3, 4], "rows": [
+        ["Rules", "1.00", "0.79", "0.89", "0"],
+        ["Anomaly detector", "0.40", "0.36", "0.37", "58"],
+        ["Classifier", "0.97", "0.84", "0.90", "3"]]},
+      {"type": "callout", "text": "**The interesting result:** when DNS tunnelling is left out of the classifier's training, its recall on DNS tunnelling falls to 0.08, while the anomaly detector still catches 0.92. That is the case for keeping an unsupervised detector beside a trained one."},
+      {"type": "p", "text": "**A lesson from building it:** a simple \"steady clock\" beacon rule fired over a thousand false alarms, because a normal software updater also checks in every 10 minutes. Adding one feature, how many hosts share that destination, brought the false alarms to zero: an updater is used by many machines, a backdoor's controller by one."}
+    ]},
+    {"id": "limits", "title": "honest limits", "blocks": [
+      {"type": "log", "items": [
+        {"tag": "warn", "label": "LIMIT", "text": "**The data is simulated.** I wrote the rules knowing how the simulator makes attacks, so these scores are optimistic. Real traffic is messier."},
+        {"tag": "warn", "label": "LIMIT", "text": "**Beacons need history.** A beacon is only visible after a few check-ins, so its first windows are missed."},
+        {"tag": "warn", "label": "LIMIT", "text": "**Window-level, not packet-level.** It sees connection summaries, not payloads."},
+        {"tag": "info", "label": "NEXT", "text": "Run the same pipeline on a public research dataset such as UNSW-NB15 or CIC-IDS2017, or on Zeek connection logs from a home lab, and compare."}]}
+    ]},
+    {"id": "run", "title": "run it", "blocks": [
+      {"type": "p", "text": "Needs Python 3.10+."},
+      {"type": "code", "lines": [
+        "$ pip install -r requirements.txt",
+        "$ python -m wirewatch simulate --day 20 --out day20.csv",
+        "$ python -m wirewatch detect day20.csv",
+        "$ python -m wirewatch evaluate --report reports/evaluation.md",
+        "$ python -m unittest discover -s tests"]},
+      {"type": "log", "items": [
+        {"tag": "ok", "label": "SAFE", "text": "Wire-Watch only reads logs. It sends no traffic and contains no attack code: the \"attacks\" are rows in a CSV made by the simulator."}]}
+    ]}
+  ]
+}
