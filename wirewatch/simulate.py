@@ -9,6 +9,7 @@ mistakes.
 from __future__ import annotations
 
 import csv
+import sys
 import math
 import random
 import string
@@ -215,15 +216,25 @@ def write_csv(flows: list[Flow], path: str) -> None:
 
 
 def read_csv(path: str) -> list[Flow]:
-    out = []
-    with open(path, newline="") as fh:
-        for row in csv.DictReader(fh):
-            out.append(Flow(
-                ts=float(row["ts"]), src_ip=row["src_ip"], dst_ip=row["dst_ip"],
-                dst_port=int(row["dst_port"]), proto=row["proto"],
-                bytes_out=int(row["bytes_out"]), bytes_in=int(row["bytes_in"]),
-                packets=int(row["packets"]), duration=float(row["duration"]),
-                query=row.get("query", ""), label=row.get("label", "normal") or "normal",
-                technique=row.get("technique", ""),
-            ))
+    """Rows that cannot be read are skipped and counted, so one bad line cannot stop the scan."""
+    out, skipped = [], 0
+    with open(path, newline="", encoding="utf-8", errors="replace") as fh:
+        reader = csv.DictReader(fh)
+        while True:
+            try:
+                row = next(reader, None)
+                if row is None:
+                    break
+                out.append(Flow(
+                    ts=float(row["ts"]), src_ip=row["src_ip"], dst_ip=row["dst_ip"],
+                    dst_port=int(row["dst_port"]), proto=row["proto"],
+                    bytes_out=int(row["bytes_out"]), bytes_in=int(row["bytes_in"]),
+                    packets=int(row["packets"]), duration=float(row["duration"]),
+                    query=row.get("query", "") or "", label=row.get("label", "normal") or "normal",
+                    technique=row.get("technique", "") or "",
+                ))
+            except (csv.Error, KeyError, TypeError, ValueError):
+                skipped += 1
+    if skipped:
+        print(f"note: {path}: {skipped} rows could not be read", file=sys.stderr)
     return out

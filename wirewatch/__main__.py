@@ -40,6 +40,8 @@ def cmd_evaluate(args) -> None:
 
 def cmd_detect(args) -> None:
     rows = window_rows(read_csv(args.flows))
+    if not rows:
+        sys.exit(f"wirewatch: no readable flows in {args.flows}")
     train = build(TRAIN_DAYS)
     clf = Classifier().fit(train)
     anomaly = AnomalyDetector().fit([r for r in train if not r["label"]])
