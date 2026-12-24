@@ -22,13 +22,13 @@ TECHNIQUES = {
     "T1071.004": {
         "name": "Application Layer Protocol: DNS",
         "tactic": "Command and Control",
-        "why": "Long, random-looking DNS names, many under one domain.",
+        "why": "Many long, random-looking DNS names within a few minutes.",
         "next_step": "List the domain's lookups from that host; normal sites do not need 50-character names.",
     },
     "T1048": {
         "name": "Exfiltration Over Alternative Protocol",
         "tactic": "Exfiltration",
-        "why": "Tens of megabytes went out to an address the network rarely talks to.",
+        "why": "A large upload went out, far more than came back.",
         "next_step": "Find which process sent it, and what files it touched just before.",
     },
 }

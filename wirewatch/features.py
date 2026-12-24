@@ -16,6 +16,7 @@ from collections import Counter, defaultdict
 from .simulate import Flow
 
 WINDOW_SECONDS = 300
+BEACON_CV = 0.25           # gap variation at or below this counts as a steady clock
 
 FEATURES = [
     "n_flows", "n_dst", "n_ports", "frac_unanswered", "mean_bytes_out",
@@ -67,7 +68,9 @@ def window_rows(flows: list[Flow], window: int = WINDOW_SECONDS) -> list[dict]:
     Beaconing is periodic over minutes, so for every destination the host
     talks to in this window, the timing of its connections is measured over a
     60-minute look-back. ``min_dst_cv`` keeps the most clockwork-like one, and
-    ``periodic_dst_prevalence`` says what share of hosts also talk to it.
+    ``periodic_dst_prevalence`` says what share of hosts also talk to it. A
+    clockwork destination that is outside the office and rare is chosen ahead
+    of any other, so a steady harmless service cannot hide a beacon.
     """
     groups: dict[tuple[str, int], list[Flow]] = defaultdict(list)
     by_pair: dict[tuple[str, str], list[float]] = defaultdict(list)
@@ -78,18 +81,26 @@ def window_rows(flows: list[Flow], window: int = WINDOW_SECONDS) -> list[dict]:
         talkers[f.dst_ip].add(f.src_ip)
     n_hosts = max(1, len({f.src_ip for f in flows}))
 
+    def rare(dst):                  # under 10% of hosts, or only one (for small networks)
+        return len(talkers[dst]) == 1 or len(talkers[dst]) / n_hosts < 0.1
+
     rows = []
     for (src, w), fs in sorted(groups.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         dsts = Counter(f.dst_ip for f in fs)
         top_n = dsts.most_common(1)[0][1]
         window_end = (w + 1) * window
         min_cv, periodic_dst = 1.0, None
+        suspects = []               # regular, outside and rare: (cv, address)
         for dst in dsts:
             times = by_pair[(src, dst)]
             history = times[bisect.bisect_left(times, window_end - 3600):bisect.bisect_left(times, window_end)]
             cv = _cv(history)
             if cv < min_cv:
                 min_cv, periodic_dst = cv, dst
+            if cv <= BEACON_CV and _is_external(dst) and rare(dst):
+                suspects.append((cv, dst))
+        if suspects:
+            min_cv, periodic_dst = min(suspects)
         # How many hosts in the network talk to that clockwork destination?
         # An updater is shared by many; a backdoor's controller usually by one.
         prevalence = len(talkers[periodic_dst]) / n_hosts if periodic_dst else 1.0
@@ -116,6 +127,8 @@ def window_rows(flows: list[Flow], window: int = WINDOW_SECONDS) -> list[dict]:
             "top_dst_share": top_n / len(fs),
             "min_dst_cv": min_cv,
             "periodic_dst_prevalence": prevalence,
+            "periodic_dst_rare": periodic_dst is not None and rare(periodic_dst),
+            "periodic_dst_external": periodic_dst is not None and _is_external(periodic_dst),
             "frac_port_22": sum(f.dst_port == 22 for f in fs) / len(fs),
             # Ground truth, kept apart from the features
             "label": 1 if labels else 0,

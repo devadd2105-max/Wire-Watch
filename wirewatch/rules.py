@@ -17,10 +17,10 @@ RULES = [
      "20+ DNS lookups averaging 40+ characters"),
     ("T1048", lambda r: r["max_bytes_out"] >= 5_000_000 and r["out_in_ratio"] >= 2,
      "a single upload of 5 MB+, sending 100x more than receiving"),
-    ("T1071.001", lambda r: r["min_dst_cv"] <= 0.25 and r["periodic_dst_prevalence"] < 0.1
-     and r["frac_external"] > 0,
+    ("T1071.001", lambda r: r["min_dst_cv"] <= 0.25 and r["periodic_dst_rare"]
+     and r["periodic_dst_external"],
      "an outside address contacted on a steady clock (gap variation 25% or less) "
-     "that fewer than 10% of hosts use"),
+     "that fewer than 10% of hosts (or only one) use"),
 ]
 
 

@@ -18,8 +18,6 @@ from .model import AnomalyDetector, Classifier
 from .rules import apply_rules
 from .simulate import read_csv, simulate, write_csv
 
-SGT = dt.timezone(dt.timedelta(hours=8))
-
 
 def cmd_simulate(args) -> None:
     kinds = args.attacks.split(",") if args.attacks else None
@@ -49,6 +47,7 @@ def cmd_detect(args) -> None:
     techs = clf.predict_technique(rows)
     weird = anomaly.predict(rows)
     alerts = 0
+    print("Times are UTC.")
     for r, tech, odd in zip(rows, techs, weird):
         fired = apply_rules(r)
         votes = (["rules"] if fired else []) + (["classifier"] if tech else []) + (["anomaly"] if odd else [])
@@ -56,7 +55,7 @@ def cmd_detect(args) -> None:
             continue
         alerts += 1
         name = tech or (fired[0] if fired else "")
-        when = dt.datetime.fromtimestamp(r["window_start"], SGT).strftime("%d %b %H:%M")
+        when = dt.datetime.fromtimestamp(r["window_start"], dt.timezone.utc).strftime("%d %b %H:%M")
         print(f"[{when}] {r['src_ip']}: {describe(name)}  (flagged by {', '.join(votes)})")
         if name in TECHNIQUES:
             print(f"    why: {TECHNIQUES[name]['why']}")

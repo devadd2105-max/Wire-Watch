@@ -29,8 +29,8 @@ Each one fails differently, and the point of the project is to measure how.
 | T1046 Network Service Discovery | One host touching hundreds of ports, most unanswered |
 | T1110.001 Password Guessing | Bursts of short, same-sized SSH logins |
 | T1071.001 Web Protocols (C2 beaconing) | A host calling a rare outside address on a steady clock |
-| T1071.004 DNS (tunnelling) | Long, random-looking DNS names under one domain |
-| T1048 Exfiltration Over Alternative Protocol | Tens of megabytes uploaded to an address nobody else uses |
+| T1071.004 DNS (tunnelling) | Many long, random-looking DNS names within a few minutes |
+| T1048 Exfiltration Over Alternative Protocol | A large upload (5 MB or more) that sends far more than it receives |
 
 ## Results
 
@@ -38,9 +38,9 @@ Trained on three simulated office days and tested on two different days (5,759 h
 
 | Method | Precision | Recall | F1 | False alarms |
 |---|---|---|---|---|
-| Rules | 1.00 | 0.79 | 0.89 | 0 |
+| Rules | 1.00 | 0.92 | 0.96 | 0 |
 | Anomaly detector | 0.40 | 0.36 | 0.37 | 58 |
-| Classifier | 0.97 | 0.84 | 0.90 | 3 |
+| Classifier | 1.00 | 0.95 | 0.98 | 0 |
 
 **The interesting result:** when DNS tunnelling is left out of the classifier's training, its recall on DNS tunnelling falls to 0.08, while the anomaly detector still catches 0.92. That is the case for keeping an unsupervised detector beside a trained one.
 
@@ -61,7 +61,7 @@ Needs Python 3.10+.
 ```bash
 pip install -r requirements.txt
 python -m wirewatch simulate --day 20 --out day20.csv     # make a day of traffic
-python -m wirewatch detect day20.csv                      # print alerts
+python -m wirewatch detect day20.csv                      # print alerts (times are UTC)
 python -m wirewatch evaluate --report reports/evaluation.md
 python -m unittest discover -s tests
 ```
